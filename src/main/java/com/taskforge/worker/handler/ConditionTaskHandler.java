@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.math.BigDecimal;
 
 @Component
 @Slf4j
@@ -18,29 +19,9 @@ public class ConditionTaskHandler implements TaskHandler {
 
     @Override
     public Map<String, Object> execute(Map<String, Object> input) {
-        log.info("Evaluating Condition node with input: {}", input);
-
-        double totalAmount = 18450.0;
-        Object amountObj = input.get("totalAmount");
-        if (amountObj instanceof Number n) {
-            totalAmount = n.doubleValue();
-        } else if (amountObj != null) {
-            try {
-                totalAmount = Double.parseDouble(amountObj.toString());
-            } catch (Exception ignored) {}
-        }
-
-        double threshold = 10000.0;
-        Object thresholdObj = input.get("threshold");
-        if (thresholdObj instanceof Number n) {
-            threshold = n.doubleValue();
-        } else if (thresholdObj != null) {
-            try {
-                threshold = Double.parseDouble(thresholdObj.toString());
-            } catch (Exception ignored) {}
-        }
-
-        boolean passed = totalAmount >= threshold;
+        var totalAmount = new BigDecimal(String.valueOf(input.get("totalAmount")));
+        var threshold = new BigDecimal(String.valueOf(input.getOrDefault("threshold", 10000)));
+        boolean passed = totalAmount.compareTo(threshold) >= 0;
         String branch = passed ? "Threshold Passed" : "Flag for Review";
 
         log.info("Condition evaluated: totalAmount=${} >= threshold=${} => branch={}", totalAmount, threshold, branch);

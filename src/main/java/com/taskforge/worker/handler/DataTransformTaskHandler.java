@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.math.BigDecimal;
 
 @Component
 @Slf4j
@@ -18,25 +19,10 @@ public class DataTransformTaskHandler implements TaskHandler {
 
     @Override
     public Map<String, Object> execute(Map<String, Object> input) {
-        log.info("Executing Data Transform with input: {}", input);
-
-        Object totalAmountObj = input.get("totalAmount");
-        double totalAmount = 18450.00;
-        if (totalAmountObj instanceof Number n) {
-            totalAmount = n.doubleValue();
-        } else if (totalAmountObj != null) {
-            try {
-                totalAmount = Double.parseDouble(totalAmountObj.toString());
-            } catch (Exception ignored) {}
-        }
-
+        var totalAmount = new BigDecimal(String.valueOf(input.get("totalAmount")));
         Map<String, Object> output = new HashMap<>(input);
         output.put("status", "TRANSFORMED");
         output.put("totalAmount", totalAmount);
-        output.put("currency", "USD");
-        output.put("normalizedSupplierNames", true);
-        output.put("sanitizedRecordCount", input.getOrDefault("validRows", 142));
-
         return output;
     }
 }

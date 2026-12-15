@@ -2,6 +2,13 @@ server:
   port: 8082
 
 spring:
+  mail:
+    host: ${MAILPIT_HOST:mailpit}
+    port: ${MAILPIT_PORT:1025}
+    properties:
+      mail.smtp.connectiontimeout: 3000
+      mail.smtp.timeout: 3000
+      mail.smtp.writetimeout: 3000
   application:
     name: worker-service
   kafka:
