@@ -6,10 +6,9 @@ import static org.mockito.Mockito.*;
 import java.util.Map;
 import java.io.StringReader;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.minio.MinioClient;
+import com.taskforge.worker.config.CloudinaryStorage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.SimpleMailMessage;
-import org.springframework.test.util.ReflectionTestUtils;
 
 class HandlersTest {
     @Test void parsesSignedAndQuotedValues() throws Exception {
@@ -49,20 +48,18 @@ class HandlersTest {
     }
 
     @Test void propagatesStorageFailures() throws Exception {
-        var storage = mock(MinioClient.class);
+        var storage = mock(CloudinaryStorage.class);
         var failure = new IllegalStateException("offline");
-        when(storage.putObject(any())).thenThrow(failure);
-        when(storage.getObject(any())).thenThrow(failure);
+        doThrow(failure).when(storage).put(any(), any());
+        when(storage.open(any())).thenThrow(failure);
         var report = new GenerateReportTaskHandler(storage, new ObjectMapper());
         var csv = new CsvValidateTaskHandler(storage);
-        ReflectionTestUtils.setField(report, "bucket", "artifacts");
-        ReflectionTestUtils.setField(csv, "bucket", "artifacts");
         String id = java.util.UUID.randomUUID().toString();
         assertSame(failure, assertThrows(IllegalStateException.class, () ->
                 report.execute(Map.of("workspaceId", id, "executionId", id))).getCause());
         assertSame(failure, assertThrows(IllegalStateException.class, () ->
-                csv.execute(Map.of("workspaceId", id, "artifactKey", "workspaces/" + id + "/uploads/test.csv"))));
+                csv.execute(Map.of("workspaceId", id, "artifactKey", "workspaces/" + id + "/uploads/" + id + "/test.csv"))));
         assertThrows(IllegalArgumentException.class, () ->
-                csv.execute(Map.of("workspaceId", id, "artifactKey", "workspaces/other/uploads/test.csv")));
+                csv.execute(Map.of("workspaceId", id, "artifactKey", "workspaces/other/uploads/" + id + "/test.csv")));
     }
 }

@@ -1,11 +1,9 @@
 package com.taskforge.worker.handler;
 
 import com.taskforge.common.model.TaskType;
-import io.minio.GetObjectArgs;
-import io.minio.MinioClient;
+import com.taskforge.worker.config.CloudinaryStorage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import org.apache.commons.csv.CSVFormat;
@@ -21,10 +19,8 @@ import java.util.*;
 @Slf4j
 public class CsvValidateTaskHandler implements TaskHandler {
 
-    private final MinioClient minioClient;
+    private final CloudinaryStorage storage;
 
-    @Value("${taskforge.minio.bucket:taskforge-artifacts}")
-    private String bucket;
 
     @Override
     public TaskType getSupportedType() {
@@ -38,7 +34,7 @@ public class CsvValidateTaskHandler implements TaskHandler {
         if (key == null || !key.startsWith(prefix) || key.contains("..")) {
             throw new IllegalArgumentException("Expected a CSV upload in the execution workspace");
         }
-        try (InputStream stream = minioClient.getObject(GetObjectArgs.builder().bucket(bucket).object(key).build());
+        try (InputStream stream = storage.open(key);
              Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8.newDecoder())) {
             return validate(reader, key, input);
         }

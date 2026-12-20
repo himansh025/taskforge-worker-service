@@ -2,15 +2,11 @@ package com.taskforge.worker.handler;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.taskforge.common.model.TaskType;
-import io.minio.MinioClient;
-import io.minio.PutObjectArgs;
+import com.taskforge.worker.config.CloudinaryStorage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -21,11 +17,9 @@ import java.util.UUID;
 @Slf4j
 public class GenerateReportTaskHandler implements TaskHandler {
 
-    private final MinioClient minioClient;
+    private final CloudinaryStorage storage;
     private final ObjectMapper objectMapper;
 
-    @Value("${taskforge.minio.bucket:taskforge-artifacts}")
-    private String bucket;
 
     @Override
     public TaskType getSupportedType() {
@@ -51,15 +45,7 @@ public class GenerateReportTaskHandler implements TaskHandler {
         try {
             byte[] bytes = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(reportData);
             size = bytes.length;
-            minioClient.putObject(
-                    PutObjectArgs.builder()
-                            .bucket(bucket)
-                            .object(artifactKey)
-                            .stream(new ByteArrayInputStream(bytes), bytes.length, -1)
-                            .contentType("application/json")
-                            .build()
-            );
-            log.info("Uploaded generated report to MinIO artifact: {}", artifactKey);
+            storage.put(artifactKey, bytes);
         } catch (Exception e) {
             throw new IllegalStateException("Report upload failed", e);
         }
