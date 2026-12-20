@@ -41,10 +41,20 @@ class HandlersTest {
         assertThrows(IllegalArgumentException.class, () -> handler.execute(Map.of()));
     }
 
+    @Test void sendsFromConfiguredAddress() {
+        var sender = mock(JavaMailSender.class);
+        new SendEmailTaskHandler(sender, "notify@example.org").execute(
+                Map.of("recipient", "user@example.org", "from", "other@example.org"));
+        var sent = org.mockito.ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(sender).send(sent.capture());
+        assertEquals("notify@example.org", sent.getValue().getFrom());
+        assertArrayEquals(new String[]{"user@example.org"}, sent.getValue().getTo());
+    }
+
     @Test void propagatesMailFailure() {
         var sender = mock(JavaMailSender.class);
         doThrow(new IllegalStateException()).when(sender).send(any(SimpleMailMessage.class));
-        assertThrows(IllegalStateException.class, () -> new SendEmailTaskHandler(sender).execute(Map.of()));
+        assertThrows(IllegalStateException.class, () -> new SendEmailTaskHandler(sender, "notify@example.org").execute(Map.of()));
     }
 
     @Test void propagatesStorageFailures() throws Exception {
